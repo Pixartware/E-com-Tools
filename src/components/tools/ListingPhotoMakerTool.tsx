@@ -235,6 +235,9 @@ export function ListingPhotoMakerTool() {
   const [activePreviewIdx, setActivePreviewIdx] = useState(0);
   const [zipBusy, setZipBusy] = useState(false);
   const [zipProgress, setZipProgress] = useState("");
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [uploadedName, setUploadedName] = useState("");
+  const [uploadError, setUploadError] = useState("");
 
   const activeBatchColors = useMemo(
     () => palettePool.slice(0, Math.max(1, Math.min(30, batchCount))),
@@ -258,13 +261,79 @@ export function ListingPhotoMakerTool() {
 
   const handleFile = (file: File | undefined) => {
     if (!file) return;
+    const isImageMime = file.type.startsWith("image/");
+    const isImageExt = /\.(jpe?g|png|webp|gif|bmp|avif|svg)$/i.test(file.name);
+    if (!isImageMime && !isImageExt) {
+      setUploadError("Please drop an image file (JPG, PNG, or WebP).");
+      return;
+    }
+    setUploadError("");
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
-      img.onload = () => setImgEl(img);
+      img.onload = () => {
+        setImgEl(img);
+        setUploadedName(file.name);
+      };
+      img.onerror = () => setUploadError("Could not read this image file. Try JPG or PNG.");
       img.src = String(reader.result || "");
     };
     reader.readAsDataURL(file);
+  };
+
+  useEffect(() => {
+    // Prevent accidental full-tab navigation if dropped slightly outside the dropzone
+    const preventWindowDrop = (e: DragEvent) => {
+      e.preventDefault();
+    };
+    const handlePaste = (e: ClipboardEvent) => {
+      const file = Array.from(e.clipboardData?.files || []).find((f) => f.type.startsWith("image/"));
+      if (file) handleFile(file);
+    };
+    window.addEventListener("dragover", preventWindowDrop);
+    window.addEventListener("drop", preventWindowDrop);
+    window.addEventListener("paste", handlePaste);
+    return () => {
+      window.removeEventListener("dragover", preventWindowDrop);
+      window.removeEventListener("drop", preventWindowDrop);
+      window.removeEventListener("paste", handlePaste);
+    };
+  }, []);
+
+  const onDragOverZone = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const onDragLeaveZone = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const next = e.relatedTarget as Node | null;
+    if (!next || !e.currentTarget.contains(next)) {
+      setIsDragOver(false);
+    }
+  };
+
+  const onDropZone = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+    const dt = e.dataTransfer;
+    let file = dt?.files?.[0];
+    if (!file && dt?.items) {
+      for (const item of Array.from(dt.items)) {
+        if (item.kind === "file") {
+          const candidate = item.getAsFile();
+          if (candidate) {
+            file = candidate;
+            break;
+          }
+        }
+      }
+    }
+    handleFile(file);
   };
 
   useEffect(() => {
@@ -381,11 +450,42 @@ export function ListingPhotoMakerTool() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5 card-surface space-y-4">
           <label
             htmlFor="photo-upload"
-            className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-5 py-6 text-center hover:border-[#f26430] cursor-pointer"
+            onDragEnter={onDragOverZone}
+            onDragOver={onDragOverZone}
+            onDragLeave={onDragLeaveZone}
+            onDrop={onDropZone}
+            className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-6 text-center transition-colors cursor-pointer ${
+              isDragOver
+                ? "border-[#f26430] bg-orange-50/80 ring-2 ring-[#f26430]/30"
+                : "border-slate-300 bg-slate-50 hover:border-[#f26430]"
+            }`}
           >
             <Upload className="w-7 h-7 text-[#c2410c] mb-1.5" aria-hidden="true" />
-            <span className="text-sm font-bold text-slate-900">Upload Raw Product Photo (JPG / PNG / WebP)</span>
-            <input id="photo-upload" type="file" accept="image/*" onChange={(e) => handleFile(e.target.files?.[0])} className="visually-hidden" />
+            <span className="text-sm font-bold text-slate-900">
+              {isDragOver
+                ? "Drop your product photo here!"
+                : "Drag & Drop Product Photo or Click to Upload"}
+            </span>
+            <span className="mt-1 text-xs text-slate-500">
+              {uploadedName
+                ? `Loaded: ${uploadedName} (drop another or paste Ctrl+V to replace)`
+                : "Supports JPG, PNG, WebP · You can also drop directly onto the preview or paste (⌘V)"}
+            </span>
+            {uploadError && (
+              <span className="mt-1.5 text-xs font-semibold text-rose-700" role="alert">
+                {uploadError}
+              </span>
+            )}
+            <input
+              id="photo-upload"
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                handleFile(e.target.files?.[0]);
+                e.currentTarget.value = "";
+              }}
+              className="visually-hidden"
+            />
           </label>
 
           <div>
@@ -654,7 +754,15 @@ export function ListingPhotoMakerTool() {
             )}
           </div>
 
-          <div className="rounded-xl bg-white p-2 flex justify-center">
+          <div
+            onDragEnter={onDragOverZone}
+            onDragOver={onDragOverZone}
+            onDragLeave={onDragLeaveZone}
+            onDrop={onDropZone}
+            className={`rounded-xl bg-white p-2 flex justify-center transition-all ${
+              isDragOver ? "ring-4 ring-[#f26430] bg-orange-50" : ""
+            }`}
+          >
             <canvas ref={canvasRef} className="max-h-[420px] w-auto max-w-full rounded-lg border border-slate-200" />
           </div>
 
