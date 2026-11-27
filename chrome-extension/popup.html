@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>E-com Tools Autofill</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="E-com Tools logo" />
+        <div>
+          <b>E-com Tools</b>
+          <small>Amazon, Flipkart &amp; Meesho autofill</small>
+        </div>
+      </div>
+      <span class="badge active">100% Free</span>
+    </header>
+
+    <main>
+      <section id="main">
+        <div class="card me">
+          <div class="me-row">
+            <span class="avatar">ET</span>
+            <div class="me-text">
+              <b>Unlimited Local Mode</b>
+              <small id="me-plan">Zero login · Saved in your browser</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="ptabs" role="tablist" aria-label="Sections">
+          <button type="button" class="ptab on" role="tab" data-ptab="listing" aria-selected="true">⚡ Auto listing</button>
+          <button type="button" class="ptab" role="tab" data-ptab="growth" aria-selected="false">📈 Growth</button>
+          <button type="button" class="ptab" role="tab" data-ptab="settings" aria-selected="false">⚙ Team &amp; AI</button>
+        </div>
+        <div class="alert" id="msg" hidden></div>
+
+        <!-- Tab 1: Auto listing -->
+        <div id="pane-listing">
+          <p class="alert warn" id="not-meesho" hidden>Open a catalog in <a href="https://supplier.meesho.com/" target="_blank">Meesho</a>, <a href="https://seller.flipkart.com/" target="_blank">Flipkart</a>, or <a href="https://sellercentral.amazon.in/abis/listing/create/product_identity" target="_blank">Amazon Seller Central</a> to autofill.</p>
+          <p class="alert warn" id="on-amazon" hidden><b>On Amazon Seller Central:</b> Click the orange <b>⚡ E-com Tools Autofill</b> button at the bottom of the listing page.</p>
+
+          <button type="button" class="btn accent wide big" id="save-btn">
+            ＋ Save current form as template
+          </button>
+          <form id="save-form" class="card save" hidden>
+            <p class="save-title">Save free template</p>
+            <label>Name<input id="t-name" placeholder="e.g. Men's cotton t-shirt" maxlength="80" required /></label>
+            <label>Category <span class="opt">(optional)</span><input id="t-cat" maxlength="120" /></label>
+            <div class="row2">
+              <button class="btn green" type="submit">Save template</button>
+              <button class="btn ghost" type="button" id="save-cancel">Cancel</button>
+            </div>
+          </form>
+
+          <div class="mk-filter" id="market-filter" role="group" aria-label="Show listings from"></div>
+
+          <div class="search" id="search-box" hidden>
+            <input id="search" placeholder="Search saved templates…" aria-label="Search saved templates" />
+          </div>
+          <div id="lists"></div>
+        </div>
+
+        <!-- Tab 2: Growth (Health + Combos) -->
+        <div id="pane-growth" hidden>
+          <p class="alert warn" id="growth-off" hidden>Open your <a href="https://supplier.meesho.com/" target="_blank">Meesho</a> or <a href="https://seller.flipkart.com/" target="_blank">Flipkart</a> seller dashboard to capture account health &amp; combo ideas.</p>
+          <div class="card shop" id="shop-box" hidden></div>
+          <div class="card health" id="health-box" hidden></div>
+          <button type="button" class="btn ghost wide combo-btn" id="combo-btn" hidden>💡 Free Combo &amp; Pack-of-2 Ideas</button>
+          <div id="combo-box" hidden></div>
+        </div>
+
+        <!-- Tab 3: Team Sharing (JSON Export/Import) & Optional Free Gemini AI -->
+        <div id="pane-settings" hidden>
+          <div class="card settings-card">
+            <h3>Team Templates (Free Export / Import)</h3>
+            <p class="muted small-p">Share templates with your staff for free — export a JSON file and import it into any team member&apos;s Chrome.</p>
+            <div class="row2">
+              <button type="button" class="btn primary" id="export-json">Export JSON</button>
+              <label class="btn ghost file-btn">
+                Import JSON
+                <input type="file" id="import-json" accept="application/json" hidden />
+              </label>
+            </div>
+          </div>
+
+          <div class="card settings-card" style="margin-top:10px">
+            <h3>Optional Free Gemini AI Key</h3>
+            <p class="muted small-p">Amazon Smart Autofill &amp; Combo Ideas work offline for free. Add an optional free Google AI Studio key for even richer AI mapping.</p>
+            <form id="ai-key-form">
+              <label>Gemini API Key<input id="gemini-key" type="password" placeholder="AIzaSy..." autocomplete="off" /></label>
+              <div class="row2">
+                <button type="submit" class="btn green">Save Key</button>
+                <button type="button" class="btn ghost" id="clear-key">Clear</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>E-com Tools · 100% Free Forever</span>
+    </footer>
+    <script src="popup.js"></script>
+  </body>
+</html>

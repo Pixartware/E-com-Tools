@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import JSZip from "jszip";
-import { Zap, Plus, Copy, Check, Download, Trash2, Puzzle } from "lucide-react";
-import { downloadBlob, downloadTextFile, sanitizeCsvCell } from "@/lib/format";
+import { Zap, Plus, Copy, Check, Download, Trash2, Puzzle, Send } from "lucide-react";
+import { askExtension, isExtensionInstalled } from "@/lib/extension-bridge";
+import { downloadTextFile, sanitizeCsvCell } from "@/lib/format";
 
 interface ListingTemplate {
   id: string;
@@ -47,8 +47,12 @@ export function AutoListingTemplatesTool() {
   const [templates, setTemplates] = useState<ListingTemplate[]>([DEFAULT_TEMPLATE]);
   const [active, setActive] = useState<ListingTemplate>(DEFAULT_TEMPLATE);
   const [copiedField, setCopiedField] = useState<string>("");
+  const [extVersion, setExtVersion] = useState<string>("");
+  const [extStatus, setExtStatus] = useState<string>("");
+  const [syncingExt, setSyncingExt] = useState(false);
 
   useEffect(() => {
+    let mounted = true;
     const id = setTimeout(() => {
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -62,8 +66,14 @@ export function AutoListingTemplatesTool() {
       } catch {
         // Ignore storage error
       }
+      void isExtensionInstalled().then((ver) => {
+        if (mounted && ver) setExtVersion(ver);
+      });
     }, 0);
-    return () => clearTimeout(id);
+    return () => {
+      mounted = false;
+      clearTimeout(id);
+    };
   }, []);
 
   const persist = (next: ListingTemplate[]) => {
@@ -122,121 +132,54 @@ export function AutoListingTemplatesTool() {
     downloadTextFile(rows.join("\n"), "ecom-tools-listing-templates.csv", "text/csv;charset=utf-8");
   };
 
-  const downloadChromeExtensionZip = async () => {
-    const zip = new JSZip();
-    const manifest = {
-      manifest_version: 3,
-      name: "E-com Tools Listing Autofill",
-      version: "1.0.0",
-      description: "Free local seller listing autofill helper for Amazon, Flipkart & Meesho.",
-      permissions: ["activeTab", "scripting", "storage"],
-      action: {
-        default_popup: "popup.html",
-      },
-    };
+  const syncToExtension = async () => {
+    setSyncingExt(true);
+    setExtStatus("");
+    try {
+      const merged = templates.some((t) => t.id === active.id)
+        ? templates.map((t) => (t.id === active.id ? active : t))
+        : [active, ...templates];
+      persist(merged);
 
-    const popupHtml = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>E-com Tools Autofill</title>
-<style>
-  body { font-family: system-ui, sans-serif; width: 320px; margin: 0; padding: 12px; background: #f8fafc; color: #0f172a; }
-  h1 { font-size: 14px; margin: 0 0 8px; }
-  label { display: block; font-size: 11px; font-weight: 700; margin: 8px 0 3px; }
-  input, textarea, select { width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; }
-  button { width: 100%; margin-top: 10px; padding: 8px; border: 0; border-radius: 8px; background: #f26430; color: #fff; font-weight: 700; cursor: pointer; }
-  #status { margin-top: 8px; font-size: 11px; color: #047857; }
-</style>
-</head>
-<body>
-  <h1>E-com Tools Autofill (Free)</h1>
-  <label for="tplSelect">Saved Template</label>
-  <select id="tplSelect"></select>
-  <label for="fTitle">Title</label>
-  <input id="fTitle" type="text">
-  <label for="fBrand">Brand</label>
-  <input id="fBrand" type="text">
-  <label for="fDesc">Description</label>
-  <textarea id="fDesc" rows="3"></textarea>
-  <label for="fPrice">Selling Price / MRP</label>
-  <input id="fPrice" type="text">
-  <button id="fillBtn" type="button">Autofill Matching Inputs on Page</button>
-  <div id="status"></div>
-  <script src="popup.js"></script>
-</body>
-</html>`;
+      const mapped = merged.map((t) => ({
+        _id: t.id,
+        name: t.name || "Untitled Template",
+        category: `${t.marketplace} Listing`,
+        fields: [
+          { key: "product_name", label: "Product Name", kind: "text" as const, value: t.title },
+          { key: "brand", label: "Brand", kind: "text" as const, value: t.brand },
+          { key: "description", label: "Description", kind: "text" as const, value: t.description },
+          { key: "bullet_points", label: "Key Features", kind: "text" as const, value: t.bullets },
+          { key: "material", label: "Material", kind: "text" as const, value: t.material },
+          { key: "color", label: "Color", kind: "text" as const, value: t.color },
+          { key: "size", label: "Size", kind: "text" as const, value: t.size },
+          { key: "hsn", label: "HSN Code", kind: "text" as const, value: t.hsn },
+          { key: "mrp", label: "MRP", kind: "text" as const, value: t.mrp },
+          { key: "selling_price", label: "Selling Price", kind: "text" as const, value: t.sellingPrice },
+          { key: "search_keywords", label: "Search Keywords", kind: "text" as const, value: t.keywords },
+        ].filter((f) => f.value.trim().length > 0),
+      }));
 
-    const popupJs = `const bundledTemplates = ${JSON.stringify(templates)};
-const sel = document.getElementById("tplSelect");
-const fTitle = document.getElementById("fTitle");
-const fBrand = document.getElementById("fBrand");
-const fDesc = document.getElementById("fDesc");
-const fPrice = document.getElementById("fPrice");
-const status = document.getElementById("status");
+      const res = await askExtension<{ imported: number; total: number }>(
+        { type: "importTemplates", templates: mapped },
+        4000
+      );
 
-function loadTemplate(t) {
-  fTitle.value = t.title || "";
-  fBrand.value = t.brand || "";
-  fDesc.value = t.description || "";
-  fPrice.value = t.sellingPrice || "";
-}
-
-async function init() {
-  const stored = await chrome.storage.local.get("templates");
-  const list = Array.isArray(stored.templates) && stored.templates.length ? stored.templates : bundledTemplates;
-  await chrome.storage.local.set({ templates: list });
-  sel.innerHTML = "";
-  list.forEach((t, idx) => {
-    const opt = document.createElement("option");
-    opt.value = String(idx);
-    opt.textContent = t.name + " (" + t.marketplace + ")";
-    sel.appendChild(opt);
-  });
-  if (list[0]) loadTemplate(list[0]);
-  sel.addEventListener("change", () => loadTemplate(list[Number(sel.value)] || list[0]));
-}
-
-document.getElementById("fillBtn").addEventListener("click", async () => {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id) return;
-  const payload = { title: fTitle.value, brand: fBrand.value, description: fDesc.value, price: fPrice.value };
-  await chrome.scripting.executeScript({
-    target: { tabId: tab.id },
-    func: (data) => {
-      const setVal = (el, val) => {
-        if (!el || !val) return false;
-        const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-        const desc = Object.getOwnPropertyDescriptor(proto, "value");
-        if (desc?.set) desc.set.call(el, val);
-        else el.value = val;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
-        return true;
-      };
-      let filled = 0;
-      for (const el of document.querySelectorAll("input, textarea")) {
-        const hint = ((el.name || "") + " " + (el.id || "") + " " + (el.placeholder || "") + " " + (el.getAttribute("aria-label") || "")).toLowerCase();
-        if (hint.includes("title") || hint.includes("product name")) { if (setVal(el, data.title)) filled++; }
-        else if (hint.includes("brand")) { if (setVal(el, data.brand)) filled++; }
-        else if (hint.includes("description") || el.tagName === "TEXTAREA") { if (setVal(el, data.description)) filled++; }
-        else if (hint.includes("price") || hint.includes("mrp")) { if (setVal(el, data.price)) filled++; }
+      if (!res) {
+        setExtStatus(
+          "Extension not detected yet — download & unzip the Chrome Extension below, then load it in chrome://extensions."
+        );
+      } else if (res.ok) {
+        setExtVersion((prev) => prev || "1.0.0");
+        setExtStatus(
+          `Synced ${res.data?.imported ?? mapped.length} template(s) directly to your Chrome Extension!`
+        );
+      } else {
+        setExtStatus(res.error || "Could not sync templates to extension.");
       }
-      return filled;
-    },
-    args: [payload],
-  });
-  status.textContent = "Autofill triggered on active seller tab!";
-});
-
-init();`;
-
-    zip.file("manifest.json", JSON.stringify(manifest, null, 2));
-    zip.file("popup.html", popupHtml);
-    zip.file("popup.js", popupJs);
-
-    const blob = await zip.generateAsync({ type: "blob" });
-    downloadBlob(blob, "ecom-tools-autofill-extension-mv3.zip");
+    } finally {
+      setSyncingExt(false);
+    }
   };
 
   return (
@@ -266,20 +209,37 @@ init();`;
         </section>
 
         <section className="rounded-2xl bg-[#0f1e26] p-5 text-white space-y-3">
-          <h2 className="text-base font-extrabold flex items-center gap-2">
-            <Puzzle className="w-5 h-5 text-[#f26430]" aria-hidden="true" />
-            Free Chrome Autofill Extension
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-extrabold flex items-center gap-2">
+              <Puzzle className="w-5 h-5 text-[#f26430]" aria-hidden="true" />
+              Free Chrome Extension
+            </h2>
+            {extVersion && (
+              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                v{extVersion} Ready
+              </span>
+            )}
+          </div>
           <p className="text-xs text-slate-300 leading-relaxed">
-            Bundle your saved templates above into a clean, zero-cost Manifest V3 Chrome Extension. Unzip and load unpacked in <code className="text-[#ff8559]">chrome://extensions</code>.
+            Full Manifest V3 extension — 100% free &amp; unlimited: <strong>Meesho &amp; Flipkart</strong> form autofill,{" "}
+            <strong>Amazon 5-tab Smart Autofill</strong>, daily health monitor, and combo generator.
           </p>
-          <button
-            type="button"
-            onClick={downloadChromeExtensionZip}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#f26430] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#d95322] cursor-pointer"
+          <a
+            href="/downloads/ecom-tools-extension.zip"
+            download="ecom-tools-extension.zip"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#f26430] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#d95322] transition-colors"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
-            Download Free MV3 Extension (.zip)
+            Download Full Extension (.zip)
+          </a>
+          <button
+            type="button"
+            onClick={syncToExtension}
+            disabled={syncingExt}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer disabled:opacity-60"
+          >
+            <Send className="w-3.5 h-3.5" aria-hidden="true" />
+            {syncingExt ? "Syncing…" : "Sync Templates to Extension"}
           </button>
           <button
             type="button"
@@ -288,6 +248,10 @@ init();`;
           >
             Export Templates CSV
           </button>
+          {extStatus && <p className="text-[11px] text-amber-200 leading-relaxed">{extStatus}</p>}
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            Install: Unzip → open <code className="text-[#ff8559]">chrome://extensions</code> → enable Developer mode → Load unpacked.
+          </p>
         </section>
       </div>
 

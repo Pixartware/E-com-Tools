@@ -64,6 +64,21 @@
    - Keep default Next.js build settings (`npm run build`). Zero environment variables are required!
    - Click **Deploy**. Your free `.vercel.app` site goes live automatically on every `git push`.
 
+## Free Chrome Extension (`chrome-extension/`)
+
+A complete 100% free Manifest V3 Chrome Extension (with zero login walls, zero subscriptions, and optional free Gemini BYOK) is included in [`chrome-extension/`](./chrome-extension) and downloadable directly inside `/tools/auto-listing-templates` (`public/downloads/ecom-tools-extension.zip`).
+
+- **Meesho & Flipkart Autofill**: Save unlimited form templates (including multiple shops) and 1-click autofill single/multi/combobox fields on `supplier.meesho.com` and `seller.flipkart.com`.
+- **Amazon Smart Autofill (Unlocked Free)**: Scans 5 Seller Central catalog tabs and fills attributes locally or via your optional Gemini API key.
+- **Account Health & Combo Suggestions**: Tracks Meesho & Flipkart performance alerts locally in Chrome storage and suggests high-converting Combo / Pack-of-2 catalog ideas.
+- **Web Bridge**: Connects `localhost` / `*.vercel.app` E-com Tools pages so templates sync directly and `/tools/listing-analyzer` can import live Amazon/Flipkart/Meesho product pages.
+
+### Install Unpacked in Chrome
+
+1. Open `chrome://extensions` in Google Chrome.
+2. Turn ON **Developer mode** (top-right toggle).
+3. Click **Load unpacked** and select the `chrome-extension/` folder (or unzip `public/downloads/ecom-tools-extension.zip`).
+
 ## Local Development
 
 ```bash

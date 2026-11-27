@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { SearchCheck, Sparkles, Copy, Check, Globe, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { generateWithGemini, getSavedGeminiKey } from "@/lib/ai-byok";
+import { askExtension, type ExtensionProductPage } from "@/lib/extension-bridge";
 
 const BANNED_WORDS = [
   "best seller",
@@ -48,18 +49,51 @@ export function ListingAnalyzerTool() {
   const [copiedKw, setCopiedKw] = useState(false);
 
   const handleFetchUrl = async () => {
-    if (!urlInput.trim()) return;
+    const cleanUrl = urlInput.trim();
+    if (!cleanUrl) return;
     setFetchingUrl(true);
     setFetchMsg("");
     try {
-      const res = await fetch(`/api/fetch-listing?url=${encodeURIComponent(urlInput.trim())}`);
+      const ping = await askExtension({ type: "ping" }, 500);
+      if (ping?.ok) {
+        setFetchMsg("Reading live listing via E-com Tools Chrome Extension…");
+        const extRes = await askExtension<ExtensionProductPage>(
+          { type: "readListing", url: cleanUrl },
+          40000
+        );
+        if (extRes?.ok && extRes.data?.title) {
+          const page = extRes.data;
+          setTitle(page.title || "");
+          if (page.bullets?.length) setBullets(page.bullets.join("\n"));
+          if (page.description) setDescription(page.description);
+          if (page.images && page.images > 0) setImageCount(Math.min(12, page.images));
+          if (page.market === "amazon") setMarketplace("Amazon");
+          else if (page.market === "flipkart") setMarketplace("Flipkart");
+          else if (page.market === "meesho") setMarketplace("Meesho");
+          setFetchMsg(
+            `Imported live ${page.market || "marketplace"} listing (title${page.bullets?.length ? `, ${page.bullets.length} bullets` : ""}${page.images ? `, ${page.images} images` : ""}) via Chrome Extension!`
+          );
+          return;
+        }
+        if (extRes?.error) {
+          setFetchMsg(extRes.error);
+          return;
+        }
+      }
+
+      const res = await fetch(`/api/fetch-listing?url=${encodeURIComponent(cleanUrl)}`);
       const data = (await res.json()) as { title?: string; description?: string; error?: string };
       if (data.title) {
         setTitle(data.title);
         if (data.description) setDescription(data.description);
-        setFetchMsg("Imported public page title & meta description! Review or add bullet points below.");
+        setFetchMsg(
+          "Imported public title & meta description. Install our free Chrome Extension (in Auto Listing Templates) to pull bullet points & image counts directly!"
+        );
       } else {
-        setFetchMsg(data.error || "Marketplace blocked automated fetch — paste your title & bullets directly below.");
+        setFetchMsg(
+          data.error ||
+            "Marketplace blocked automated fetch — install the free E-com Tools Chrome Extension or paste your title & bullets below."
+        );
       }
     } catch {
       setFetchMsg("Could not fetch URL directly — paste your listing title & bullets below.");
