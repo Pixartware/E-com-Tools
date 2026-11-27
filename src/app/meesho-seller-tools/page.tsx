@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { MarketplaceHub } from "@/components/MarketplaceHub";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Meesho Seller Tools (100% Free)",
   description:
     "Free Meesho label cropper, 0% commission price calculator, Meesho payment ZIP reconciler, GSTR-1 & non-GST enrolment tools.",
-};
+  path: "/meesho-seller-tools",
+});
 
 export default function MeeshoSellerToolsPage() {
   return (
