@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { CATEGORY_COLORS, TOOLS, type ToolMeta } from "@/lib/tools-catalog";
-import { ToolIcon } from "./Icon";
+import { ScrambleText } from "./ScrambleText";
+import { ToolArtTile } from "./ToolArt";
 
 export function ToolShell({
   tool,
@@ -47,12 +48,10 @@ export function ToolShell({
         <div className="mb-7 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs card-surface">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0f1e26] text-[#f26430]">
-                <ToolIcon name={tool.iconName} className="w-6 h-6" />
-              </div>
+              <ToolArtTile slug={tool.slug} category={tool.category} size="md" />
               <div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-                  {tool.name}
+                  <ScrambleText text={tool.name} triggerOnMount pill />
                 </h1>
                 <p className="mt-1 text-sm sm:text-base text-slate-600 max-w-2xl">
                   {tool.shortDesc}
@@ -102,13 +101,13 @@ export function ToolShell({
                   <Link
                     key={rel.slug}
                     href={`/tools/${rel.slug}`}
-                    className="flex items-start gap-3 rounded-xl border border-slate-200/80 p-3 hover:border-[#f26430]/50 hover:bg-orange-50/30 transition-colors"
+                    className="group flex items-start gap-3 rounded-xl border border-slate-200/80 p-3 hover:border-[#f26430]/50 hover:bg-orange-50/30 transition-colors"
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
-                      <ToolIcon name={rel.iconName} className="w-4 h-4" />
-                    </span>
+                    <ToolArtTile slug={rel.slug} category={rel.category} size="sm" />
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900 truncate">{rel.name}</p>
+                      <p className="text-sm font-bold text-slate-900 truncate group-hover:text-[#c2410c]">
+                        <ScrambleText text={rel.name} pill />
+                      </p>
                       <p className="text-xs text-slate-600 line-clamp-2">{rel.shortDesc}</p>
                     </div>
                   </Link>

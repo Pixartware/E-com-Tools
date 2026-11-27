@@ -14,8 +14,9 @@ import {
   ArrowRight,
   KeyRound,
 } from "lucide-react";
-import { TOOLS, CATEGORIES, CATEGORY_COLORS } from "@/lib/tools-catalog";
-import { ToolIcon } from "./Icon";
+import { TOOLS, CATEGORY_COLORS } from "@/lib/tools-catalog";
+import { ScrambleText } from "./ScrambleText";
+import { ToolArtTile } from "./ToolArt";
 import { getSavedGeminiKey, saveGeminiKey } from "@/lib/ai-byok";
 
 function attachLightDismissFallback(dialog: HTMLDialogElement | null) {
@@ -253,34 +254,20 @@ export function Navbar() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {CATEGORIES.map((category) => {
-              const catTools = TOOLS.filter((t) => t.category === category);
-              const palette = CATEGORY_COLORS[category];
-              return (
-                <div key={category} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
-                  <span
-                    className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${palette.bg} ${palette.text} ${palette.border}`}
-                  >
-                    {category}
-                  </span>
-                  <ul className="mt-2.5 space-y-1">
-                    {catTools.map((tool) => (
-                      <li key={tool.slug}>
-                        <Link
-                          href={`/tools/${tool.slug}`}
-                          onClick={closeBrowsePopover}
-                          className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-800 hover:bg-white hover:text-[#c2410c] hover:shadow-xs transition-colors"
-                        >
-                          <ToolIcon name={tool.iconName} className="w-4 h-4 shrink-0 text-slate-500" />
-                          <span className="truncate">{tool.name}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 lg:grid-cols-6">
+            {TOOLS.map((tool) => (
+              <Link
+                key={tool.slug}
+                href={`/tools/${tool.slug}`}
+                onClick={closeBrowsePopover}
+                className="group flex flex-col items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/60 p-2.5 text-center hover:border-[#f26430] hover:bg-white hover:shadow-xs transition-all"
+              >
+                <ToolArtTile slug={tool.slug} category={tool.category} size="md" />
+                <span className="text-[11px] font-bold text-slate-800 group-hover:text-[#c2410c] line-clamp-2 leading-tight">
+                  <ScrambleText text={tool.name} mono={false} pill />
+                </span>
+              </Link>
+            ))}
           </div>
         </div>
       </header>
@@ -353,12 +340,10 @@ export function Navbar() {
                       className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 hover:bg-orange-50/70 transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
-                          <ToolIcon name={tool.iconName} className="w-4 h-4" />
-                        </span>
+                        <ToolArtTile slug={tool.slug} category={tool.category} size="sm" />
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-slate-900 truncate">
-                            {tool.name}
+                            <ScrambleText text={tool.name} pill />
                           </p>
                           <p className="text-xs text-slate-600 truncate">{tool.shortDesc}</p>
                         </div>

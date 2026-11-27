@@ -124,6 +124,39 @@ dialog:not([open]) {
   }
 }
 
+/* Interactive Pill hover glow effect (from QR Designer) */
+.link-pill {
+  position: relative;
+  display: inline-block;
+}
+
+.link-pill::before {
+  content: "";
+  position: absolute;
+  inset: -3px -7px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.95);
+  transition: opacity 0.2s cubic-bezier(0.2, 0, 0, 1);
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 0.2s cubic-bezier(0.2, 0, 0, 1),
+      transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+.group:hover .link-pill::before,
+.link-pill:hover::before {
+  opacity: 0.1;
+  transform: scale(1);
+}
+
+.link-pill:active::before {
+  opacity: 0.18;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
