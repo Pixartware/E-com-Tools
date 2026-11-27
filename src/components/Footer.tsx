@@ -61,13 +61,16 @@ export function Footer() {
               <li><Link href="/tools/gst-verification" className="hover:text-white">GST Number Verification</Link></li>
               <li><Link href="/tools/business-registration-documents" className="hover:text-white">Business Registration Docs</Link></li>
               <li><Link href="/tools/documents-to-sell-online" className="hover:text-white">Documents to Sell Online</Link></li>
+              <li><Link href="/about" className="font-semibold text-[#ff9b75] hover:text-white">About Creator (Hitesh Bhesaniya)</Link></li>
             </ul>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-slate-800 pt-6 text-xs text-slate-400">
-          <p>E-com Tools — Free &amp; Open Seller Utility Suite. Zero subscriptions, zero login walls.</p>
-          <p>Built with Next.js for zero-cost GitHub + Vercel deployment.</p>
+          <p>
+            E-com Tools by <Link href="/about" className="text-slate-200 hover:text-white underline">Hitesh Bhesaniya</Link> (Akshar Sales and Services, Ahmedabad).
+          </p>
+          <p>Free Forever · Zero subscriptions, zero login walls.</p>
         </div>
       </div>
     </footer>

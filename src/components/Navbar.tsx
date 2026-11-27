@@ -175,6 +175,13 @@ export function Navbar() {
               >
                 GST & Docs
               </Link>
+              <Link
+                href="/about"
+                aria-current={pathname === "/about" ? "page" : undefined}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 aria-[current=page]:bg-orange-50 aria-[current=page]:text-[#c2410c] aria-[current=page]:font-semibold"
+              >
+                About
+              </Link>
             </nav>
           </div>
 
@@ -235,6 +242,13 @@ export function Navbar() {
               </p>
             </div>
             <div className="flex items-center gap-2">
+              <Link
+                href="/about"
+                onClick={closeBrowsePopover}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+              >
+                About
+              </Link>
               <Link
                 href="/"
                 onClick={closeBrowsePopover}
